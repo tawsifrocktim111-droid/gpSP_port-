@@ -12,6 +12,7 @@ Port of [gpSP](https://github.com/notaz/gpsp) (GBA emulator) for [fpdoom](https:
 - **Memory/ROM handling**: added ROM buffer paging/allocation logic in `src/gba_memory.c` for low-RAM devices.
 - **Dynarec**: enabled ARM dynarec build path (`HAVE_DYNAREC`, `cpu_threaded.c`, `arm/arm_stub.S`) with configurable translation cache sizes.
 - **Embedded constraints**: disabled sound (`-DFP_NO_SOUND`), added heap reserve/cache tuning, and savestate buffer options for 8MB-class devices.
+- **Everything is done with AI**
 
 ## Build
 
