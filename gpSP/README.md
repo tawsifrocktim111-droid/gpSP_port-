@@ -69,7 +69,7 @@ Copy the SD build to `fpbin/` on the SD card and add it to fpdoom `config.txt`, 
 
 ```text
 $gpspsd_args = --dir games/gba gpspsd
-$gpspsd = apbin/gpspsd.bin $@ $gpspsd_args
+$gpspsd = fpbin/gpspsd.bin $@ $gpspsd_args
 |=== Game Boy Advance ===|
 |EXAMPLE.GBA| $gpspsd "EXAMPLE.GBA"
 ```
