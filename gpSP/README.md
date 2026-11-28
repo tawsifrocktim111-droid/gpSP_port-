@@ -68,14 +68,17 @@ Output: `gpsp_usb.bin`
 Copy the SD build to `fpbin/` on the SD card and add it to fpdoom `config.txt`, for example:
 
 ```text
-|gpSP| fpbin/gpsp.bin $@
+$gpspsd_args = --dir games/gba gpspsd
+$gpspsd = apbin/gpspsd.bin $@ $gpspsd_args
+|=== Game Boy Advance ===|
+|EXAMPLE.GBA| $gpspsd "EXAMPLE.GBA"
 ```
-
+One thing you need to keep everything in Block letter to work
 ## Build configuration
 
 | Variable | Default | What it does | When to change |
 |---|---:|---|---|
-| `CHIP` | `0` (fpdoom auto-detect) | Selects SC653x target in fpdoom build system. | Set explicitly for reproducible builds (`1`=SC6531E, `2`=SC6531DA, `3`=SC6530 in fpdoom SC6531 make). |
+| `CHIP` | `0` (fpdoom auto-detect) | Selects SC653x target in fpdoom build system. | Set explicitly for reproducible builds (`1`, `2`, `3`in fpdoom SC6531 make). |
 | `TOOLCHAIN` | system default | ARM toolchain prefix. | Set `arm-none-eabi` if not in PATH/default. |
 | `LIBC_SDIO` | fpdoom default | `3` = SD/FAT build, `0` = USB/libc_server build. | Use `3` for SD card, `0` for USB testing. |
 | `TWO_STAGE` | fpdoom default | fpdoom two-stage boot mode. | Keep `1` for normal fpdoom binaries. |
@@ -120,10 +123,10 @@ This port is built using fpdoom's SC6531 build system and should be compatible w
 
 | `CHIP` | fpdoom target | Notes |
 |---:|---|---|
-| `0` | Auto-detect | Convenient, but explicit chip is better for reproducible builds. |
-| `1` | SC6531E | Set if your device matches this fpdoom target. |
-| `2` | SC6531DA | Used for tested builds in this workspace. |
-| `3` | SC6530 | Buildable through fpdoom target; runtime depends on device RAM/peripherals. |
+| `0` | | For USB Test |
+| `1` |
+| `2` | 
+| `3` |
 
 Check your device in the main fpdoom device list and use the matching chip/boot setup.
 
