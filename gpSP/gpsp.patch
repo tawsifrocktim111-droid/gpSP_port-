@@ -1,0 +1,203 @@
+diff -ruN '--exclude=compat' '--exclude=.git*' '--exclude=3ds' '--exclude=arm' '--exclude=jni' '--exclude=libretro' '--exclude=mips' '--exclude=x86' '--exclude=tests' '--exclude=tools' '--exclude=Makefile' '--exclude=Makefile.common' '--exclude=original_readme.txt' '--exclude=control' '--exclude=link.T' '--exclude=.travis.yml' '--exclude=.gitlab-ci.yml' gpsp-master/bios_data.S fpdoom-main/gpsp/src/bios_data.S
+--- gpsp-master/bios_data.S	2026-09-20 01:00:24.000000000 +0600
++++ fpdoom-main/gpsp/src/bios_data.S	2026-11-21 20:21:40.722278000 +0600
+@@ -5,7 +5,7 @@
+ .data
+ _open_gba_bios_rom:
+ open_gba_bios_rom:
+-  .incbin "bios/open_gba_bios.bin"
++  .incbin "src/bios/open_gba_bios.bin"
+ 
+ #if defined(__linux__) && defined(__ELF__)
+   .section .note.GNU-stack,"",%progbits
+diff -ruN '--exclude=compat' '--exclude=.git*' '--exclude=3ds' '--exclude=arm' '--exclude=jni' '--exclude=libretro' '--exclude=mips' '--exclude=x86' '--exclude=tests' '--exclude=tools' '--exclude=Makefile' '--exclude=Makefile.common' '--exclude=original_readme.txt' '--exclude=control' '--exclude=link.T' '--exclude=.travis.yml' '--exclude=.gitlab-ci.yml' gpsp-master/gba_memory.c fpdoom-main/gpsp/src/gba_memory.c
+--- gpsp-master/gba_memory.c	2026-09-20 01:00:24.000000000 +0600
++++ fpdoom-main/gpsp/src/gba_memory.c	2026-11-21 20:20:48.107869300 +0600
+@@ -1510,22 +1510,15 @@
+ /* Cycles per frame at the native rate; same divisor at the 60FPS
+  * overclock since GBC_BASE_RATE scales correspondingly. */
+ #define GBA_CYCLES_PER_FRAME 280896
+-#define GBA_FRAME_SECONDS    ((double)GBA_CYCLES_PER_FRAME / (double)GBC_BASE_RATE)
+ 
+ static void rtc_init_base_time(void)
+ {
+-  time_t t;
+-  time(&t);
+-  rtc_base_time = (s64)t;
++  rtc_base_time = 0;
+ }
+ 
+ static time_t rtc_current_time(void)
+ {
+-  if (rtc_time_source == RTC_TIME_SOURCE_SYSTEM)
+-    return time(NULL);
+-
+-  return (time_t)(rtc_base_time +
+-                  (s64)((double)frame_counter * GBA_FRAME_SECONDS));
++  return (time_t)(rtc_base_time + (s64)frame_counter * GBA_CYCLES_PER_FRAME / (s64)GBC_BASE_RATE_INT);
+ }
+ 
+ 
+@@ -1607,32 +1600,36 @@
+           break;
+         case RTC_COMMAND_OUTPUT_TIME_FULL:
+           {
+-            struct tm *current_time;
+-            time_t current_time_flat = rtc_current_time();
+-            current_time = localtime(&current_time_flat);
+-
++            time_t t = rtc_current_time();
++            u32 sec = (u32)(t % 60);
++            u32 min = (u32)((t / 60) % 60);
++            u32 hour = (u32)((t / 3600) % 24);
++            u32 days = (u32)(t / 86400);
++            u32 wday = (days + 4) % 7; /* 1970-01-01 was Thursday */
++            /* simple fixed date: keep year/month/day stable */
+             rtc_state = RTC_OUTPUT_DATA;
+             rtc_data_bits = 56;
+-            rtc_data = ((u64)encode_bcd(current_time->tm_year)) |
+-                       ((u64)encode_bcd(current_time->tm_mon+1)<< 8) |
+-                       ((u64)encode_bcd(current_time->tm_mday) << 16) |
+-                       ((u64)encode_bcd(current_time->tm_wday) << 24) |
+-                       ((u64)encode_bcd(current_time->tm_hour) << 32) |
+-                       ((u64)encode_bcd(current_time->tm_min)  << 40) |
+-                       ((u64)encode_bcd(current_time->tm_sec)  << 48);
++            rtc_data = ((u64)encode_bcd(0)) |          /* year since 2000 */
++                       ((u64)encode_bcd(1) << 8) |     /* month */
++                       ((u64)encode_bcd(1) << 16) |    /* day */
++                       ((u64)encode_bcd(wday) << 24) |
++                       ((u64)encode_bcd(hour) << 32) |
++                       ((u64)encode_bcd(min)  << 40) |
++                       ((u64)encode_bcd(sec)  << 48);
+           }
+           break;
+         case RTC_COMMAND_OUTPUT_TIME:
+           {
+-            struct tm *current_time;
+-            time_t current_time_flat = rtc_current_time();
+-            current_time = localtime(&current_time_flat);
++            time_t t = rtc_current_time();
++            u32 sec = (u32)(t % 60);
++            u32 min = (u32)((t / 60) % 60);
++            u32 hour = (u32)((t / 3600) % 24);
+ 
+             rtc_state = RTC_OUTPUT_DATA;
+             rtc_data_bits = 24;
+-            rtc_data = (encode_bcd(current_time->tm_hour)) |
+-                       (encode_bcd(current_time->tm_min) << 8) |
+-                       (encode_bcd(current_time->tm_sec) << 16);
++            rtc_data = (encode_bcd(hour)) |
++                       (encode_bcd(min) << 8) |
++                       (encode_bcd(sec) << 16);
+           }
+           break;
+         };
+@@ -1684,14 +1681,14 @@
+     rumble_enable_tick = cpu_ticks;
+ }
+ 
+-float rumble_active_pct() {
+-  // Calculate the percentage of Rumble active for this frame.
++u32 rumble_active_pct(void) {
++  // Calculate the percentage of Rumble active for this frame (0-1000).
+   u32 active_ticks = rumble_ticks;
+   // If the rumble is still active, account for the due cycles
+   if (rumble_enable_tick)
+     active_ticks += (cpu_ticks - rumble_enable_tick);
+ 
+-  return active_ticks / (GBC_BASE_RATE / 60);
++  return (u32)((u64)active_ticks * 1000 / (GBC_BASE_RATE_INT / 60));
+ }
+ 
+ void function_cc write_gpio(u32 address, u32 value) {
+diff -ruN '--exclude=compat' '--exclude=.git*' '--exclude=3ds' '--exclude=arm' '--exclude=jni' '--exclude=libretro' '--exclude=mips' '--exclude=x86' '--exclude=tests' '--exclude=tools' '--exclude=Makefile' '--exclude=Makefile.common' '--exclude=original_readme.txt' '--exclude=control' '--exclude=link.T' '--exclude=.travis.yml' '--exclude=.gitlab-ci.yml' gpsp-master/gba_memory.h fpdoom-main/gpsp/src/gba_memory.h
+--- gpsp-master/gba_memory.h	2026-09-20 01:00:24.000000000 +0600
++++ fpdoom-main/gpsp/src/gba_memory.h	2026-11-21 20:20:56.843076100 +0600
+@@ -307,7 +307,7 @@
+ 
+ void write_rumble(bool oldv, bool newv);
+ void rumble_frame_reset();
+-float rumble_active_pct();
++u32 rumble_active_pct(void);
+ 
+ /* EDIT: Shouldn't this be extern ?! */
+ extern const u32 def_seq_cycles[16][2];
+diff -ruN '--exclude=compat' '--exclude=.git*' '--exclude=3ds' '--exclude=arm' '--exclude=jni' '--exclude=libretro' '--exclude=mips' '--exclude=x86' '--exclude=tests' '--exclude=tools' '--exclude=Makefile' '--exclude=Makefile.common' '--exclude=original_readme.txt' '--exclude=control' '--exclude=link.T' '--exclude=.travis.yml' '--exclude=.gitlab-ci.yml' gpsp-master/sound.c fpdoom-main/gpsp/src/sound.c
+--- gpsp-master/sound.c	2026-09-20 01:00:24.000000000 +0600
++++ fpdoom-main/gpsp/src/sound.c	2026-11-21 20:37:40.727393400 +0600
+@@ -20,6 +20,49 @@
+ 
+ #include "common.h"
+ 
++#ifdef FP_NO_SOUND
++
++direct_sound_struct direct_sound_channel[2];
++gbc_sound_struct gbc_sound_channel[4];
++u32 gbc_sound_master_volume_left = 0;
++u32 gbc_sound_master_volume_right = 0;
++u32 gbc_sound_master_volume = 0;
++u32 gbc_sound_buffer_index = 0;
++u32 gbc_sound_last_cpu_ticks = 0;
++u32 sound_on = 0;
++u32 sound_frequency = 32768;
++u32 sound_freq_bits = 15;
++
++void sound_timer_queue32(u32 channel, u32 value) { (void)channel; (void)value; }
++unsigned sound_timer(fixed8_24 frequency_step, u32 channel) { (void)frequency_step; (void)channel; return 0; }
++void sound_reset_fifo(u32 channel) { (void)channel; }
++void render_gbc_sound(void) {
++  u16 sound_status = read_ioreg(REG_SOUNDCNT_X) & 0xFFF0;
++  gbc_sound_struct *gs = gbc_sound_channel;
++  if (sound_on) {
++    if (gs[0].active_flag) sound_status |= 0x01;
++    if (gs[1].active_flag) sound_status |= 0x02;
++    if (gs[2].active_flag && gs[2].master_enable) sound_status |= 0x04;
++    if (gs[3].active_flag) sound_status |= 0x08;
++  }
++  write_ioreg(REG_SOUNDCNT_X, sound_status);
++  gbc_sound_last_cpu_ticks = cpu_ticks;
++}
++void reset_sound(void) {
++  sound_on = 0;
++  gbc_sound_last_cpu_ticks = 0;
++  memset(gbc_sound_channel, 0, sizeof(gbc_sound_channel));
++  memset(direct_sound_channel, 0, sizeof(direct_sound_channel));
++}
++void init_sound(void) { reset_sound(); }
++bool sound_check_savestate(const u8 *src) { (void)src; return true; }
++bool sound_read_savestate(const u8 *src) { (void)src; return true; }
++unsigned sound_write_savestate(u8 *dst) { (void)dst; return 0; }
++u32 sound_read_samples(s16 *out, u32 frames) { (void)out; (void)frames; return 0; }
++void sound_flush_ring(void) {}
++
++#else
++
+ direct_sound_struct direct_sound_channel[2];
+ gbc_sound_struct gbc_sound_channel[4];
+ 
+@@ -39,7 +82,6 @@
+ static fixed16_16 gbc_sound_tick_step;
+ 
+ /* Queue 4 samples to the top of the DS FIFO, wrap around circularly */
+-
+ void sound_timer_queue32(u32 channel, u32 value)
+ {
+   direct_sound_struct *ds = &direct_sound_channel[channel];
+@@ -877,3 +919,5 @@
+    direct_sound_channel[0].buffer_index = gbc_sound_buffer_index;
+    direct_sound_channel[1].buffer_index = gbc_sound_buffer_index;
+ }
++
++#endif
+diff -ruN '--exclude=compat' '--exclude=.git*' '--exclude=3ds' '--exclude=arm' '--exclude=jni' '--exclude=libretro' '--exclude=mips' '--exclude=x86' '--exclude=tests' '--exclude=tools' '--exclude=Makefile' '--exclude=Makefile.common' '--exclude=original_readme.txt' '--exclude=control' '--exclude=link.T' '--exclude=.travis.yml' '--exclude=.gitlab-ci.yml' gpsp-master/sound.h fpdoom-main/gpsp/src/sound.h
+--- gpsp-master/sound.h	2026-09-20 01:00:24.000000000 +0600
++++ fpdoom-main/gpsp/src/sound.h	2026-11-21 20:28:49.720315200 +0600
+@@ -20,6 +20,8 @@
+ #ifndef SOUND_H
+ #define SOUND_H
+ 
++#include "retro_inline.h"
++
+ #define BUFFER_SIZE        (1 << 16)
+ #define BUFFER_SIZE_MASK   (BUFFER_SIZE - 1)
+ 
