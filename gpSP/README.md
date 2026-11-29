@@ -122,11 +122,8 @@ make -j4 CHIP=2 TOOLCHAIN=arm-none-eabi LIBC_SDIO=3 TWO_STAGE=1 LTO=1 \
 This port is built using fpdoom's SC6531 build system and should be compatible with fpdoom-supported SC6530/SC6531-family targets when there is enough RAM and working fpdoom LCD/keypad/storage support.
 
 | `CHIP` |
-|---:|
-| `0` | | For USB Test |
-| `1` |
-| `2` | 
-| `3` |
+As fphelper prints.
+Not tested on UMS9117
 
 Check your device in the main fpdoom device list and use the matching chip/boot setup.
 
