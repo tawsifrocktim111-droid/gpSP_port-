@@ -73,7 +73,7 @@ $gpspsd = fpbin/gpspsd.bin $@ $gpspsd_args
 |=== Game Boy Advance ===|
 |EXAMPLE.GBA| $gpspsd "EXAMPLE.GBA"
 ```
-One thing you need to keep everything in Block letter to work
+You need to keep everything in Block letter to work like the example.
 ## Build configuration
 
 | Variable | Default | What it does | When to change |
@@ -133,3 +133,4 @@ Check your device in the main fpdoom device list and use the matching chip/boot 
 - With `GPSP_STATE_BUF_ONDEMAND=1`, save state can fail if heap is fragmented; the game `.sav` backup is still written by the save action.
 - FAT32/SD behavior depends on fpdoom drivers and card quality.
 - Performance depends on ROM, scene complexity, JIT cache flushes, and ROM buffer swaps.
+- Some game works better in ARM translation rather than DYNAREC. So keeping two variant is preferable.(With different args in config.txt)
