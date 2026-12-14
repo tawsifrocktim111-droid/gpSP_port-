@@ -5,5 +5,5 @@
 | `src/gba_memory.c` | `gba_state_borrow_rombuf()` (borrows last 1 MB ROM buffer for 416 KB state), optional prefetch buffer, 16 KB-page experiment (flag-gated and abandoned) |
 | `src/gba_memory.h` | Declarations for borrow API + 16 KB page map |
 | `src/prof.c` | `PROF_PREFETCH` counter/print and earlier diagnostic counters |
-| `src/cpu_threaded.c`, `src/arm/arm_emit.h`, `src/arm/arm_stub.S` | `SMC_SELECTIVE` selective tag invalidation + RAM→RAM exit trampolines (from earlier work) |
-| `GITHUB_RELEASE_NOTES.md`, `memory.md` | Release documentation and full work log |
+| `src/cpu_threaded.c`, `src/arm/arm_emit.h`, `src/arm/arm_stub.S` | `SMC_SELECTIVE` selective tag invalidation + RAM→RAM exit trampolines |
+
